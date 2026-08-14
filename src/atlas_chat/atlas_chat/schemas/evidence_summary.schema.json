@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvidenceSummary",
+  "description": "The distilled evidence item the report synthesizer reads (one element of all_summaries.json). Produced by the snippet-summarizer from an annotated_snippet. Traversal machinery (refMentions / sentences) does NOT leak here; provenance (source_paper / retrieval_method / reached_from) does. Builds on the provenance fields from issue #12; adds ASTA-native traversal fields from issue #14.",
+  "type": "object",
+  "properties": {
+    "source_paper": { "$ref": "#/$defs/SourcePaper" },
+    "retrieval_method": { "$ref": "#/$defs/retrieval_method" },
+    "reached_from": { "$ref": "#/$defs/ReachedFrom" },
+    "source_title": {
+      "type": "string",
+      "description": "Title of the source paper (convenience for the synthesizer's inline citations)."
+    },
+    "section": {
+      "type": "string",
+      "description": "Section the snippet came from (e.g. Results)."
+    },
+    "score": {
+      "type": "number",
+      "description": "ASTA retrieval relevance score for the source snippet (carried through unchanged — not an LLM re-score)."
+    },
+    "summary": {
+      "type": "string",
+      "description": "1-3 sentence summary of the snippet content relevant to the query."
+    },
+    "quotes": {
+      "type": "array",
+      "description": "Exact-substring quotes from the snippet text. Pre-verified so the synthesizer's blockquote rule and report_checker's quote-substring check hold.",
+      "items": { "type": "string" }
+    }
+  },
+  "required": ["source_paper", "retrieval_method", "summary", "quotes"],
+  "additionalProperties": false,
+  "$defs": {
+    "role": {
+      "type": "string",
+      "description": "What the source paper IS relative to the corpus, independent of how it was reached. 'atlas' = primary atlas paper; 'subatlas' = an upstream corpus member; 'external' = not a corpus member.",
+      "enum": ["atlas", "subatlas", "external"]
+    },
+    "retrieval_method": {
+      "type": "string",
+      "description": "The MECHANISM by which this item was obtained. Orthogonal to source_paper.role.",
+      "enum": ["corpus_snippet", "supplement", "citation_traversal", "free_search"]
+    },
+    "SourcePaper": {
+      "type": "object",
+      "description": "The paper this evidence item came from. At least one of doi / corpus_id must be present, and it must resolve to an entry in paper_catalogue.json (enforced by report_checker).",
+      "properties": {
+        "doi": { "type": "string", "description": "DOI of the source paper." },
+        "corpus_id": {
+          "type": "string",
+          "description": "Semantic Scholar CorpusId, formatted 'CorpusId:NNNN'.",
+          "pattern": "^CorpusId:\\d+$"
+        },
+        "role": { "$ref": "#/$defs/role" }
+      },
+      "required": ["role"],
+      "anyOf": [{ "required": ["doi"] }, { "required": ["corpus_id"] }],
+      "additionalProperties": false
+    },
+    "ReachedFrom": {
+      "type": "object",
+      "description": "For citation_traversal items: the corpus paper this reference was reached from, the traversal hop, and the citing sentence (from the ASTA refMention's containing sentence span).",
+      "properties": {
+        "doi": { "type": "string", "description": "DOI of the citing paper." },
+        "corpus_id": {
+          "type": "string",
+          "description": "CorpusId of the citing paper, formatted 'CorpusId:NNNN'.",
+          "pattern": "^CorpusId:\\d+$"
+        },
+        "hop": {
+          "type": "integer",
+          "description": "Traversal hop at which this reference was reached (seed = 0, its references = 1, ...).",
+          "minimum": 1
+        },
+        "citation_context": {
+          "type": "string",
+          "description": "The exact citing sentence from the citing paper (the sentence span containing the refMention)."
+        }
+      },
+      "required": ["hop", "citation_context"],
+      "anyOf": [{ "required": ["doi"] }, { "required": ["corpus_id"] }],
+      "additionalProperties": false
+    }
+  }
+}
