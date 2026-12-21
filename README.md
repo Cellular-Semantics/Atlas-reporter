@@ -1,12 +1,5 @@
 # Atlas Reporter
 
-**v0.1 — working alpha.**
-
-> ⚠️ **Warning: this is a working alpha.** A beta release, **v1.0, is due by
-> Monday 14 September 2026**. The beta is optimised for ease of use,
-> efficiency, completeness and accuracy; it has an improved representation of
-> atlas annotation and better support for collecting evidence and comparing
-> against subatlases. Expect the v0.1 layout and interfaces to change.
 
 ## Overview
 
